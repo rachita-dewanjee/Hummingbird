@@ -1,0 +1,55 @@
+# IMPROVED TRAINING: same PPO settings as the baseline (hummingbird.yaml),
+# plus CURRICULUM LEARNING. Only one thing changes, so the comparison is fair.
+#
+# Idea: start with an easy task and make it harder as the bird improves.
+# "front_of_flower_probability" = chance that an episode starts right in front of a flower.
+#   Lesson 1: always start near a flower (1.0)  -> nectar is found quickly, learning starts early
+#   Lesson 2: usually near a flower (0.75)      -> after mean reward > 10
+#   Lesson 3: same as baseline (0.5)            -> after mean reward > 20 (final difficulty)
+behaviors:
+  Hummingbird:
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 2048
+      buffer_size: 20480
+      learning_rate: 3.0e-4
+      learning_rate_schedule: linear
+      beta: 5.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+    network_settings:
+      normalize: false
+      hidden_units: 256
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.99
+        strength: 1.0
+    keep_checkpoints: 5
+    checkpoint_interval: 500000
+    max_steps: 1500000          # compare with the baseline over the same range (~1.4M steps)
+    time_horizon: 128
+    summary_freq: 10000
+
+environment_parameters:
+  front_of_flower_probability:
+    curriculum:
+      - name: AlwaysNearFlower
+        completion_criteria:
+          measure: reward
+          behavior: Hummingbird
+          signal_smoothing: true
+          min_lesson_length: 100     # episodes before the lesson may end
+          threshold: 10.0            # move on when mean reward > 10
+        value: 1.0
+      - name: MostlyNearFlower
+        completion_criteria:
+          measure: reward
+          behavior: Hummingbird
+          signal_smoothing: true
+          min_lesson_length: 100
+          threshold: 20.0
+        value: 0.75
+      - name: Normal
+        value: 0.5

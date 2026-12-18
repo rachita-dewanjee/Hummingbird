@@ -1,0 +1,27 @@
+# PPO training configuration for the Hummingbird agent (baseline run)
+# The behaviour name below must match "Behavior Name" in Behavior Parameters.
+behaviors:
+  Hummingbird:
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 2048          # experiences per gradient-descent update
+      buffer_size: 20480        # experiences collected before updating the policy
+      learning_rate: 3.0e-4     # step size of each update
+      learning_rate_schedule: linear   # learning rate decreases to 0 over max_steps
+      beta: 5.0e-3              # entropy bonus: encourages exploration
+      epsilon: 0.2              # PPO clip range: how far one update may change the policy
+      lambd: 0.95               # GAE lambda: bias/variance trade-off of advantage estimates
+      num_epoch: 3              # passes over the buffer per update
+    network_settings:
+      normalize: false
+      hidden_units: 256         # neurons per hidden layer
+      num_layers: 2             # hidden layers
+    reward_signals:
+      extrinsic:
+        gamma: 0.99             # discount factor (patience for future reward)
+        strength: 1.0
+    keep_checkpoints: 5
+    checkpoint_interval: 500000
+    max_steps: 5000000          # total training steps
+    time_horizon: 128           # steps per agent before adding to the buffer
+    summary_freq: 10000         # how often to write TensorBoard statistics
